@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>售前领航员</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #2563EB;
+      --primary-hover: #1d4ed8;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --gray: #6B7280;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --text-secondary: #64748B;
+      --border: #E2E8F0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .header h1 { font-size: 24px; font-weight: 600; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 18px; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 500; border: none; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .search-bar {
+      display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1; min-width: 200px; padding: 10px 14px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; transition: border-color 0.15s;
+    }
+    .search-input:focus { outline: none; border-color: var(--primary); }
+    .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 8px 14px; border-radius: 20px; font-size: 13px;
+      border: 1px solid var(--border); background: white;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .filter-tab:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .customer-list { display: flex; flex-direction: column; gap: 12px; }
+    .customer-card {
+      background: var(--card); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow);
+      cursor: pointer; transition: all 0.2s ease;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .customer-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    .customer-card-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 10px;
+    }
+    .customer-name { font-size: 16px; font-weight: 600; }
+    .customer-company { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+    .customer-meta { font-size: 13px; color: var(--text-secondary); }
+    .stage-tag {
+      display: inline-flex; align-items: center;
+      padding: 4px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 500;
+    }
+    .stage-建档 { background: #DBEAFE; color: #2563EB; }
+    .stage-调试 { background: #FEF3C7; color: #D97706; }
+    .stage-下单 { background: #D1FAE5; color: #059669; }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+    .customer-card.overdue { border-left: 3px solid #EF4444; background: #FEF2F2; }
+    .overdue-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; background: #FEE2E2; color: #DC2626; }
+    .btn-email {
+      background: #7C3AED; color: white; border: none;
+      padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-email:hover { background: #6D28D9; }
+    .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+    .empty-state p { font-size: 14px; margin-bottom: 20px; }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5); z-index: 100;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: white; border-radius: var(--radius);
+      width: 100%; max-width: 560px; max-height: 90vh;
+      overflow: hidden; animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 20px; border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 17px; font-weight: 600; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: none; background: var(--bg); cursor: pointer;
+      font-size: 18px; display: flex; align-items: center;
+      justify-content: center; color: var(--text-secondary); transition: all 0.15s;
+    }
+    .modal-close:hover { background: var(--border); color: var(--text); }
+    .modal-body { padding: 20px; overflow-y: auto; max-height: calc(90vh - 130px); }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      padding: 16px 20px; border-top: 1px solid var(--border);
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+    .form-label .required { color: var(--danger); }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; transition: border-color 0.15s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--primary); }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-hint { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .detail-view { display: none; }
+    .detail-view.active { display: block; }
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;
+    }
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--text-secondary); font-size: 14px; cursor: pointer;
+      border: none; background: none; padding: 8px 0; transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--primary); }
+    .detail-sections { display: flex; flex-direction: column; gap: 20px; }
+    .detail-section {
+      background: white; border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow);
+    }
+    .detail-section-header {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 16px;
+    }
+    .detail-section-title { font-size: 15px; font-weight: 600; }
+    .detail-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+    }
+    .detail-item { display: flex; flex-direction: column; gap: 4px; }
+    .detail-item-label { font-size: 12px; color: var(--text-secondary); }
+    .detail-item-value { font-size: 14px; color: var(--text); }
+    .detail-item-value.full { grid-column: 1 / -1; }
+    /* Stage Progress */
+    .stage-progress {
+      display: flex; align-items: center; gap: 0;
+      margin: 12px 0;
+    }
+    .stage-step {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      position: relative; padding: 0 4px;
+    }
+    .stage-step::before {
+      content: ''; position: absolute; top: 14px; left: 50%; right: -50%;
+      height: 2px; background: var(--border);
+    }
+    .stage-step:last-child::before { display: none; }
+    .stage-step.done::before { background: var(--success); }
+    .stage-step.active::before { background: linear-gradient(to right, var(--success) 50%, var(--border) 50%); }
+    .stage-step-circle {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--border); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; z-index: 1;
+      transition: all 0.2s;
+    }
+    .stage-step.done .stage-step-circle { background: var(--success); }
+    .stage-step.active .stage-step-circle { background: var(--primary); transform: scale(1.1); }
+    .stage-step-label { font-size: 12px; color: var(--text-secondary); margin-top: 6px; text-align: center; }
+    .stage-step.active .stage-step-label { color: var(--primary); font-weight: 500; }
+    .stage-step.done .stage-step-label { color: var(--success); }
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 16px; }
+    .timeline-item {
+      display: flex; gap: 12px; padding-left: 8px;
+      border-left: 2px solid var(--border); margin-left: 8px;
+    }
+    .timeline-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary); margin-left: -12px;
+      margin-top: 4px; flex-shrink: 0;
+    }
+    .timeline-content { flex: 1; }
+    .timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .timeline-type { font-size: 12px; font-weight: 500; color: var(--primary); }
+    .timeline-date { font-size: 12px; color: var(--text-secondary); }
+    .timeline-text { font-size: 14px; color: var(--text); }
+    .timeline-empty { text-align: center; padding: 30px; color: var(--text-secondary); font-size: 14px; }
+    /* Todo */
+    .todo-list { display: flex; flex-direction: column; gap: 10px; }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px; background: var(--bg); border-radius: var(--radius-sm);
+    }
+    .todo-checkbox {
+      width: 18px; height: 18px; border: 2px solid var(--border);
+      border-radius: 4px; cursor: pointer; flex-shrink: 0;
+      margin-top: 2px; display: flex; align-items: center;
+      justify-content: center; transition: all 0.15s;
+    }
+    .todo-checkbox:hover { border-color: var(--primary); }
+    .todo-checkbox.checked { background: var(--success); border-color: var(--success); }
+    .todo-checkbox.checked::after { content: '✓'; font-size: 12px; color: white; }
+    .todo-content { flex: 1; }
+    .todo-text { font-size: 14px; color: var(--text); }
+    .todo-item.completed .todo-text { text-decoration: line-through; color: var(--text-secondary); }
+    .todo-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .todo-due { font-size: 12px; color: var(--text-secondary); }
+    .todo-due.overdue { color: var(--danger); }
+    .todo-delete { color: var(--text-secondary); cursor: pointer; font-size: 16px; opacity: 0; transition: opacity 0.15s; }
+    .todo-item:hover .todo-delete { opacity: 1; }
+    .todo-delete:hover { color: var(--danger); }
+    .todo-empty { text-align: center; padding: 30px; color: var(--text-secondary); font-size: 14px; }
+    .add-form {
+      background: var(--bg); border-radius: var(--radius-sm);
+      padding: 14px; margin-bottom: 16px;
+    }
+    .add-form .form-row { margin-bottom: 10px; }
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text); color: white;
+      padding: 12px 24px; border-radius: var(--radius);
+      font-size: 14px; z-index: 200; transition: transform 0.3s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    /* Stats */
+    .stat-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+    .stat-card { background: white; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 600; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .stat-card.warning .stat-value { color: var(--warning); }
+    .stat-card.success .stat-value { color: var(--success); }
+    @media (max-width: 768px) {
+      .container { padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .stat-summary { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ===== 列表页 ===== -->
+    <div id="listView">
+      <div class="header">
+        <h1>📊 售前领航员</h1>
+        <button class="btn btn-primary" onclick="openAddModal()">+ 新建客户</button>
+      </div>
+
+      <!-- 统计概览 -->
+      <div class="stat-summary">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">客户总数</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-value" id="statDebug">0</div>
+          <div class="stat-label">调试中</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-value" id="statOrdered">0</div>
+          <div class="stat-label">已下单</div>
+        </div>
+      </div>
+
+      <!-- 搜索 + 筛选 -->
+      <div class="search-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索客户姓名或公司..." oninput="renderList()">
+        <select class="form-select" id="deviceFilter" onchange="renderList()" style="width:auto;min-width:140px;padding:10px 12px;">
+          <option value="">全部设备</option>
+          <optgroup label="云音箱">
+            <option value="CS66">CS66</option>
+            <option value="CS50P">CS50P</option>
+            <option value="CS56A">CS56A</option>
+            <option value="CS80">CS80</option>
+          </optgroup>
+          <optgroup label="POS">
+            <option value="CP12">CP12</option>
+            <option value="CP10">CP10</option>
+            <option value="CP20">CP20</option>
+            <option value="CP50">CP50</option>
+          </optgroup>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="exportAll()" style="white-space:nowrap;">📥 导出报表</button>
+      </div>
+      <div class="filter-tabs" id="filterTabs" style="margin-bottom:16px;">
+        <button class="filter-tab active" data-stage="" onclick="setFilter('')">全部</button>
+        <button class="filter-tab" data-stage="建档" onclick="setFilter('建档')">建档</button>
+        <button class="filter-tab" data-stage="调试" onclick="setFilter('调试')">调试</button>
+        <button class="filter-tab" data-stage="下单" onclick="setFilter('下单')">下单</button>
+      </div>
+
+      <div class="customer-list" id="customerList"></div>
+    </div>
+
+    <!-- ===== 详情页 ===== -->
+    <div id="detailView" class="detail-view">
+      <div class="detail-header">
+        <button class="back-btn" onclick="showList()">← 返回列表</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="exportCustomerRecord(curId)">📥 导出记录</button>
+          <button class="btn btn-secondary btn-sm" onclick="openEditModal(curId)">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="delCustomer(curId)">删除</button>
+        </div>
+      </div>
+
+      <div class="detail-sections">
+
+        <!-- 基本信息 -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-title">基本信息</div>
+          </div>
+          <div class="detail-grid" id="basicInfo"></div>
+        </div>
+
+        <!-- 阶段进度 -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-title">对接阶段</div>
+            <button class="btn btn-secondary btn-sm" onclick="openEditModal(curId)">修改阶段</button>
+          </div>
+          <div class="stage-progress" id="stageProgress"></div>
+        </div>
+
+        <!-- 对接记录 -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-title">对接记录</div>
+          </div>
+          <div class="add-form">
+            <div class="form-row">
+              <select class="form-select" id="newRecType">
+                <option value="电话">📞 电话</option>
+                <option value="面谈">🤝 面谈</option>
+                <option value="微信">💬 微信</option>
+                <option value="邮件">📧 邮件</option>
+                <option value="其他">📋 其他</option>
+              </select>
+              <input type="text" class="form-input" id="newRecContent" placeholder="输入对接内容...">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addRecord()" style="width:100%;">添加记录</button>
+          </div>
+          <div class="timeline" id="recordList"></div>
+        </div>
+
+        <!-- 待办 -->
+        <div class="detail-section">
+          <div class="detail-section-header">
+            <div class="detail-section-title">待办事项</div>
+          </div>
+          <div class="add-form">
+            <div class="form-row">
+              <input type="text" class="form-input" id="newTodoContent" placeholder="输入待办内容...">
+              <input type="date" class="form-input" id="newTodoDue">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addTodo()" style="width:100%;">添加待办</button>
+          </div>
+          <div class="todo-list" id="todoList"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户表单弹窗 -->
+  <div class="modal-overlay" id="customerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">新建客户</div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="customerForm" onsubmit="saveCustomer(event)">
+          <input type="hidden" id="customerId">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 姓名</label>
+              <input type="text" class="form-input" id="fName" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="required">*</span> 公司</label>
+              <input type="text" class="form-input" id="fCompany" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">客户类型 <span style="color:#ef4444">*</span></label>
+              <select class="form-select" id="fCustomerType">
+                <option value="">请选择</option>
+                <option value="服务商">服务商</option>
+                <option value="代理商">代理商</option>
+                <option value="银行">银行</option>
+                <option value="终端厂商">终端厂商</option>
+                <option value="海外客户">海外客户</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">客户官网</label>
+              <input type="url" class="form-input" id="fWebsite" placeholder="https://">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">电话</label>
+              <input type="tel" class="form-input" id="fPhone">
+            </div>
+            <div class="form-group">
+              <label class="form-label">邮箱</label>
+              <input type="email" class="form-input" id="fEmail">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">对接阶段</label>
+              <select class="form-select" id="fStage">
+                <option value="建档">建档</option>
+                <option value="调试">调试</option>
+                <option value="下单">下单</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">意向设备品类</label>
+              <select class="form-select" id="fDeviceCategory" onchange="onCategoryChange()">
+                <option value="">请选择</option>
+                <option value="云音箱">云音箱</option>
+                <option value="POS">POS</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">意向型号</label>
+              <select class="form-select" id="fDeviceModel">
+                <option value="">请先选择品类</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">意向采购数量（台）</label>
+              <input type="number" class="form-input" id="fDeviceCount" placeholder="台数" min="1" style="width:120px;">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">需求简述</label>
+            <input type="text" class="form-input" id="fProduct" placeholder="简要说明需求场景">
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注</label>
+            <textarea class="form-textarea" id="fRemark" placeholder="其他备注信息..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" id="modalFooter">
+        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="document.getElementById('customerForm').requestSubmit()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+// ========== 数据 ==========
+const STORAGE_KEY = 'sales_customers_v2';
+const STAGES = ['建档', '调试', '下单'];
+const DEVICE_MODELS = {
+  '云音箱': ['CS66', 'CS50P', 'CS56A', 'CS80'],
+  'POS': ['CP12', 'CP10', 'CP20', 'CP50']
+};
+
+function onCategoryChange() {
+  const cat = document.getElementById('fDeviceCategory').value;
+  const sel = document.getElementById('fDeviceModel');
+  if (!cat) {
+    sel.innerHTML = '<option value="">请先选择品类</option>';
+    return;
+  }
+  const models = DEVICE_MODELS[cat] || [];
+  sel.innerHTML = '<option value="">请选择型号</option>' +
+    models.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+let customers = [];
+let records = [];
+let todos = [];
+let curId = null;
+let curFilter = '';
+
+function isOverdue7d(rec) {
+  if (!rec) return false;
+  const days = (Date.now() - new Date(rec.createdAt)) / 86400000;
+  return days > 7;
+}
+
+function openMailSample() {
+  const c = customers.find(x => x.id === curId);
+  if (!c) return;
+  const model = c.deviceModel || '-';
+  const count = c.deviceCount || '-';
+  const subject = encodeURIComponent(`【样机申请】${c.company} - ${c.name}`);
+  const body = encodeURIComponent(
+    `李总好
+
+` +
+    `售前转入客户${c.company}需${model}${count !== '-' ? ' x ' + count + '台' : ''}
+
+` +
+    `请审批`
+  );
+  window.open(`mailto:?subject=${subject}&body=${body}`);
+}
+
+function init() {
+  loadData();
+  if (customers.length === 0) loadSample();
+  renderList();
+  updateStats();
+}
+
+function loadData() {
+  const d = localStorage.getItem(STORAGE_KEY);
+  if (d) { const p = JSON.parse(d); customers = p.customers||[]; records = p.records||[]; todos = p.todos||[]; }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ customers, records, todos }));
+}
+
+// ========== 示例数据 ==========
+function loadSample() {
+  customers = [
+    { id:'c01', name:'王建国', company:'北京云智科技', phone:'138-0012-3456', email:'wangjg@yunzhi.com', website:'https://www.yunzhi.com', customerType:'终端厂商', stage:'下单', deviceCategory:'云音箱', deviceModel:'CS66', product:'门店背景音乐播放', remark:'已完成下单，首批50台', createdAt:'2026-03-01T10:00:00Z', updatedAt:'2026-04-10T14:00:00Z' },
+    { id:'c02', name:'李明', company:'上海启航信息', phone:'139-8876-5432', email:'liming@qihang.com', website:'https://www.qihang.com', customerType:'服务商', stage:'调试', deviceCategory:'云音箱', deviceModel:'CS50P', product:'收银台语音播报', remark:'已进入设备调试阶段，预计下月下单', createdAt:'2026-03-05T09:00:00Z', updatedAt:'2026-04-14T11:00:00Z' },
+    { id:'c03', name:'张晓燕', company:'深圳华创数字', phone:'136-7654-3210', email:'zhangxy@hc.com', website:'https://www.huachuangsz.com', customerType:'银行', stage:'调试', deviceCategory:'POS', deviceModel:'CP50', product:'门店收款POS部署', remark:'已完成PoC测试，等待批量采购确认', createdAt:'2026-03-10T15:00:00Z', updatedAt:'2026-04-12T16:00:00Z' },
+    { id:'c04', name:'陈思远', company:'杭州未来网络', phone:'137-2234-5678', email:'chensy@wlai.com', website:'https://www.weilai.net', customerType:'代理商', stage:'建档', deviceCategory:'云音箱', deviceModel:'CS80', product:'会议室音频方案', remark:'初次电话沟通，有采购意向', createdAt:'2026-04-05T10:00:00Z', updatedAt:'2026-04-13T09:00:00Z' },
+    { id:'c05', name:'刘芳', company:'成都天府智能', phone:'135-9988-7766', email:'liuf@tfai.com', website:'https://www.tianfu-ai.com', customerType:'海外客户', stage:'建档', deviceCategory:'云音箱', deviceModel:'CS56A', product:'展厅语音导览', remark:'展会获取线索，尚未联系', createdAt:'2026-04-14T08:00:00Z', updatedAt:'2026-04-14T08:00:00Z' },
+  ];
+  records = [
+    { id:'r01', customerId:'c01', type:'电话', content:'初次电话沟通，对方有采购ERP扩展模块需求，约定线下拜访。', createdAt:'2026-03-02T10:00:00Z' },
+    { id:'r02', customerId:'c01', type:'面谈', content:'上门演示产品，CTO当场表示满意，安排技术评估。', createdAt:'2026-03-08T14:00:00Z' },
+    { id:'r03', customerId:'c01', type:'邮件', content:'发送技术方案和报价，确认商务条款。', createdAt:'2026-03-20T11:00:00Z' },
+    { id:'r04', customerId:'c01', type:'面谈', content:'完成签约，首批采购50套授权。', createdAt:'2026-04-10T14:00:00Z' },
+    { id:'r05', customerId:'c02', type:'电话', content:'官网留资回电，IT总监对集成方案很感兴趣。', createdAt:'2026-03-05T11:00:00Z' },
+    { id:'r06', customerId:'c02', type:'面谈', content:'现场演示产品，双方技术团队详细对接接口方案。', createdAt:'2026-03-15T15:00:00Z' },
+    { id:'r07', customerId:'c02', type:'电话', content:'跟进测试进度，对方反馈系统对接基本顺畅，小问题2个。', createdAt:'2026-04-10T10:00:00Z' },
+    { id:'r08', customerId:'c03', type:'电话', content:'朋友介绍，技术负责人主动约电话了解产品。', createdAt:'2026-03-10T16:00:00Z' },
+    { id:'r09', customerId:'c03', type:'微信', content:'发送了产品介绍和接口文档，对方已开始内部评估。', createdAt:'2026-03-18T10:00:00Z' },
+    { id:'r10', customerId:'c04', type:'电话', content:'电话拓展，部门经理刚接手这块业务，正在了解市面方案。', createdAt:'2026-04-05T11:00:00Z' },
+  ];
+  todos = [
+    { id:'t01', customerId:'c02', content:'跟进UAT测试结果，确认2个小问题的修复进度', dueDate:'2026-04-20', completed:false, createdAt:'2026-04-10T10:00:00Z' },
+    { id:'t02', customerId:'c02', content:'准备商务谈判材料', dueDate:'2026-04-18', completed:false, createdAt:'2026-04-12T10:00:00Z' },
+    { id:'t03', customerId:'c03', content:'跟进技术评审反馈', dueDate:'2026-04-20', completed:false, createdAt:'2026-04-12T10:00:00Z' },
+    { id:'t04', customerId:'c04', content:'预约深度需求沟通电话', dueDate:'2026-04-17', completed:false, createdAt:'2026-04-13T10:00:00Z' },
+    { id:'t05', customerId:'c05', content:'初次电话联系，介绍产品', dueDate:'2026-04-17', completed:false, createdAt:'2026-04-14T10:00:00Z' },
+    { id:'t06', customerId:'c01', content:'安排实施交付启动会', dueDate:'2026-04-11', completed:true, createdAt:'2026-04-10T10:00:00Z' },
+  ];
+  saveData();
+}
+
+// ========== 工具 ==========
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,5); }
+function fmt(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diff = Math.floor((now - d) / 86400000);
+  if (diff === 0) return '今天';
+  if (diff === 1) return '昨天';
+  if (diff < 7) return diff + '天前';
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+function fmtFull(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+// ========== Toast ==========
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ========== 列表渲染 ==========
+function renderList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const deviceFilter = document.getElementById('deviceFilter').value;
+  let list = customers;
+  if (curFilter) list = list.filter(c => c.stage === curFilter);
+  if (deviceFilter) list = list.filter(c => c.deviceModel === deviceFilter);
+  if (q) list = list.filter(c => c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q));
+  list = list.sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+
+  const el = document.getElementById('customerList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">📋</div>
+      <h3>${customers.length ? '未找到匹配的客户' : '暂无客户'}</h3>
+      <p>${customers.length ? '尝试其他搜索词' : '点击右上角「新建客户」开始添加'}</p>
+      ${!customers.length ? '<button class="btn btn-primary" onclick="openAddModal()">+ 新建客户</button>' : ''}
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(c => {
+    const rec = records.filter(r => r.customerId === c.id).sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt))[0];
+    const lastRec = rec ? fmt(rec.createdAt) + '跟进' : '未跟进';
+    const overdue = isOverdue7d(rec);
+    return `<div class="customer-card${overdue ? ' overdue' : ''}" onclick="showDetail('${c.id}')">
+      <div class="customer-card-header">
+        <div><div class="customer-name">${c.name}</div><div class="customer-company">${c.company}</div></div>
+        <span class="stage-tag stage-${c.stage}">${c.stage}</span>
+        ${overdue ? '<span class="overdue-tag">⚠️ 已超过7天未跟进</span>' : ''}
+      </div>
+      <div class="customer-meta" style="color:var(--primary);font-weight:600;">${c.deviceModel ? "📱 " + c.deviceModel + (c.deviceCategory ? "（" + c.deviceCategory + "）" : "") : ""}${c.deviceCount ? " · 采购" + c.deviceCount + "台" : ""}</div>
+      <div class="customer-meta">${c.customerType ? c.customerType + " · " : ""}${lastRec}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = customers.length;
+  document.getElementById('statDebug').textContent = customers.filter(c => c.stage === '调试').length;
+  document.getElementById('statOrdered').textContent = customers.filter(c => c.stage === '下单').length;
+}
+
+function setFilter(stage) {
+  curFilter = stage;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('active', t.dataset.stage === stage));
+  renderList();
+}
+
+// ========== 详情页 ==========
+function showDetail(id) {
+  curId = id;
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').classList.add('active');
+
+  // 基本信息
+  const lastRec = records.filter(r => r.customerId === c.id).sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt))[0];
+  const overdue = isOverdue7d(lastRec);
+  const overdueWarning = overdue ? `<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:8px;font-size:13px;color:#DC2626;font-weight:500;">⚠️ 已超过7天未跟进（最后跟进：${lastRec ? fmtFull(lastRec.createdAt) : '暂无记录'}）</div>` : '';
+  document.getElementById('basicInfo').innerHTML = overdueWarning + [
+    {label:'姓名', val:c.name}, {label:'公司', val:c.company},
+    {label:'客户类型', val:c.customerType||'-'}, {label:'官网', val:c.website?'<a href="'+c.website+'" target="_blank" style="color:var(--primary)">'+c.website+'</a>':'-'},
+    {label:'电话', val:c.phone||'-'}, {label:'邮箱', val:c.email||'-'},
+    {label:'意向设备品类', val:c.deviceCategory||'-'}, {label:'意向型号', val:c.deviceModel||'-'}, {label:'意向采购数量', val:c.deviceCount ? c.deviceCount+'台' : '-'},
+    {label:'需求简述', val:c.product||'-'}, {label:'创建时间', val:fmtFull(c.createdAt)},
+    {label:'备注', val:c.remark||'-', full:true}
+  ].map(f => `<div class="detail-item${f.full?' full':''}"><div class="detail-item-label">${f.label}</div><div class="detail-item-value">${f.val}</div></div>`).join('');
+
+  // Footer actions: add email button after detail renders
+  const footer = document.getElementById('modalFooter');
+  if (footer) {
+    footer.innerHTML = `<button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="document.getElementById('customerForm').requestSubmit()">保存</button>`;
+  }
+
+  // 阶段进度
+  const idx = STAGES.indexOf(c.stage);
+  document.getElementById('stageProgress').innerHTML = `<div style="padding:12px 20px 4px;"><button onclick="openMailSample()" style="background:#4F46E5;color:#fff;border:none;border-radius:8px;padding:10px 0;font-size:14px;cursor:pointer;font-weight:600;width:100%;">📧 样机申请</button></div>` + STAGES.map((s, i) => {
+    let cls = '';
+    if (i < idx) cls = 'done';
+    else if (i === idx) cls = 'active';
+    return `<div class="stage-step ${cls}">
+      <div class="stage-step-circle">${i < idx ? '✓' : i+1}</div>
+      <div class="stage-step-label">${s}</div>
+    </div>`;
+  }).join('');
+
+  // 对接记录
+  renderRecords();
+
+  // 待办
+  renderTodos();
+}
+
+function showList() {
+  document.getElementById('listView').style.display = 'block';
+  document.getElementById('detailView').classList.remove('active');
+  curId = null;
+  renderList();
+  updateStats();
+}
+
+function renderRecords() {
+  const recs = records.filter(r => r.customerId === curId).sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt));
+  const icons = {'电话':'📞','面谈':'🤝','微信':'💬','邮件':'📧','其他':'📋'};
+  const el = document.getElementById('recordList');
+  if (!recs.length) { el.innerHTML = '<div class="timeline-empty">暂无对接记录</div>'; return; }
+  el.innerHTML = recs.map(r => `<div class="timeline-item">
+    <div class="timeline-dot"></div>
+    <div class="timeline-content">
+      <div class="timeline-header"><span class="timeline-type">${icons[r.type]||'📋'} ${r.type}</span><span class="timeline-date">${fmtFull(r.createdAt)}</span></div>
+      <div class="timeline-text">${r.content}</div>
+    </div>
+  </div>`).join('');
+}
+
+function renderTodos() {
+  const ts = todos.filter(t => t.customerId === curId);
+  const today = new Date().toISOString().split('T')[0];
+  const sorted = [...ts].sort((a,b) => a.completed===b.completed?0:(a.completed?1:-1));
+  const el = document.getElementById('todoList');
+  if (!ts.length) { el.innerHTML = '<div class="todo-empty">暂无待办事项</div>'; return; }
+  el.innerHTML = sorted.map(t => {
+    const overdue = !t.completed && t.dueDate && t.dueDate < today;
+    return `<div class="todo-item${t.completed?' completed':''}">
+      <div class="todo-checkbox${t.completed?' checked':''}" onclick="toggleTodo('${t.id}')"></div>
+      <div class="todo-content">
+        <div class="todo-text">${t.content}</div>
+        ${t.dueDate?`<div class="todo-meta"><span class="todo-due${overdue?' overdue':''}">📅 ${t.dueDate}${overdue?' (已超时)':''}</span></div>`:''}
+      </div>
+      <span class="todo-delete" onclick="deleteTodo('${t.id}')">×</span>
+    </div>`;
+  }).join('');
+}
+
+// ========== 表单 ==========
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = '新建客户';
+  document.getElementById('customerForm').reset();
+  document.getElementById('customerId').value = '';
+  document.getElementById('fDeviceModel').innerHTML = '<option value="">请先选择品类</option>';
+  document.getElementById('customerModal').classList.add('active');
+}
+
+function openEditModal(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('modalTitle').textContent = '编辑客户';
+  document.getElementById('customerId').value = c.id;
+  document.getElementById('fName').value = c.name;
+  document.getElementById('fCompany').value = c.company;
+  document.getElementById('fPhone').value = c.phone||'';
+  document.getElementById('fEmail').value = c.email||'';
+  document.getElementById('fCustomerType').value = c.customerType||'';
+  document.getElementById('fWebsite').value = c.website||'';
+  document.getElementById('fStage').value = c.stage;
+  document.getElementById('fProduct').value = c.product||'';
+  // 填充设备品类和型号
+  document.getElementById('fDeviceCategory').value = c.deviceCategory||'';
+  onCategoryChange();
+  if (c.deviceModel) document.getElementById('fDeviceModel').value = c.deviceModel;
+  document.getElementById('fDeviceCount').value = c.deviceCount || '';
+  document.getElementById('fRemark').value = c.remark||'';
+  document.getElementById('customerModal').classList.add('active');
+}
+
+function saveCustomer(e) {
+  e.preventDefault();
+  const id = document.getElementById('customerId').value;
+  const now = new Date().toISOString();
+  const d = {
+    id: id || genId(),
+    name: document.getElementById('fName').value.trim(),
+    company: document.getElementById('fCompany').value.trim(),
+    customerType: document.getElementById('fCustomerType').value,
+    website: document.getElementById('fWebsite').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    stage: document.getElementById('fStage').value,
+    product: document.getElementById('fProduct').value.trim(),
+    deviceCategory: document.getElementById('fDeviceCategory').value,
+    deviceModel: document.getElementById('fDeviceModel').value,
+    deviceCount: parseInt(document.getElementById('fDeviceCount').value) || 0,
+    remark: document.getElementById('fRemark').value.trim(),
+    updatedAt: now
+  };
+  if (id) {
+    const i = customers.findIndex(x => x.id === id);
+    if (i!==-1) { d.createdAt=customers[i].createdAt; customers[i]=d; }
+  } else {
+    d.createdAt = now;
+    customers.push(d);
+    toast('客户已添加', 'success');
+  }
+  saveData();
+  closeModal();
+  if (curId && curId===id) { showDetail(id); }
+  renderList();
+  updateStats();
+  if (!id) toast('客户已添加', 'success');
+  else toast('客户已更新', 'success');
+}
+
+function delCustomer(id) {
+  if (!confirm('确定删除？所有记录和待办也会删除。')) return;
+  customers = customers.filter(c => c.id !== id);
+  records = records.filter(r => r.customerId !== id);
+  todos = todos.filter(t => t.customerId !== id);
+  saveData();
+  showList();
+  toast('已删除', 'success');
+}
+
+function closeModal() { document.getElementById('customerModal').classList.remove('active'); }
+document.querySelector('.modal-overlay').addEventListener('click', e => { if (e.target===document.querySelector('.modal-overlay')) closeModal(); });
+
+// ========== 对接记录 ==========
+function addRecord() {
+  const type = document.getElementById('newRecType').value;
+  const content = document.getElementById('newRecContent').value.trim();
+  if (!content) { toast('请输入对接内容', 'error'); return; }
+  records.push({ id: genId(), customerId: curId, type, content, createdAt: new Date().toISOString() });
+  const c = customers.find(x => x.id === curId);
+  if (c) { c.updatedAt = new Date().toISOString(); }
+  saveData();
+  document.getElementById('newRecContent').value = '';
+  renderRecords();
+  renderList();
+  toast('记录已添加', 'success');
+}
+
+// ========== 待办 ==========
+function addTodo() {
+  const content = document.getElementById('newTodoContent').value.trim();
+  const dueDate = document.getElementById('newTodoDue').value;
+  if (!content) { toast('请输入待办内容', 'error'); return; }
+  todos.push({ id: genId(), customerId: curId, content, dueDate, completed: false, createdAt: new Date().toISOString() });
+  saveData();
+  document.getElementById('newTodoContent').value = '';
+  document.getElementById('newTodoDue').value = '';
+  renderTodos();
+  toast('待办已添加', 'success');
+}
+
+function toggleTodo(id) {
+  const t = todos.find(x => x.id === id);
+  if (t) { t.completed = !t.completed; saveData(); renderTodos(); }
+}
+
+function deleteTodo(id) {
+  todos = todos.filter(t => t.id !== id);
+  saveData();
+  renderTodos();
+  toast('已删除', 'success');
+}
+
+// ========== 导出功能 ==========
+function escCsv(v) {
+  if (v == null) return '';
+  const s = String(v);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) return '"' + s.replace(/"/g,'""') + '"';
+  return s;
+}
+
+function downloadCsv(content, filename) {
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportAll() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const deviceFilter = document.getElementById('deviceFilter').value;
+  let list = customers;
+  if (curFilter) list = list.filter(c => c.stage === curFilter);
+  if (deviceFilter) list = list.filter(c => c.deviceModel === deviceFilter);
+  if (q) list = list.filter(c => c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q));
+
+  if (!list.length) { toast('当前无客户数据可导出', 'error'); return; }
+
+  const header = ['姓名','公司','客户类型','官网','电话','邮箱','对接阶段','意向品类','意向型号','意向采购数量','需求简述','备注','最后跟进','创建时间'];
+  const rows = list.map(c => {
+    const rec = records.filter(r => r.customerId === c.id).sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt))[0];
+    return [c.name, c.company, c.customerType||'', c.website||'', c.phone||'', c.email||'', c.stage, c.deviceCategory||'', c.deviceModel||'', c.deviceCount||'', c.product||'', c.remark||'',
+      rec ? new Date(rec.createdAt).toLocaleString('zh-CN') : '',
+      new Date(c.createdAt).toLocaleString('zh-CN')
+    ].map(escCsv).join(',');
+  });
+
+  const today = new Date().toISOString().slice(0,10);
+  downloadCsv([header.join(','), ...rows].join('\n'), `售前客户报表_${today}.csv`);
+  toast('报表已导出', 'success');
+}
+
+function exportCustomerRecord(id) {
+  const c = customers.find(x => x.id === id);
+  if (!c) return;
+
+  const recs = records.filter(r => r.customerId === id).sort((a,b) => new Date(b.createdAt)-new Date(a.createdAt));
+
+  // 客户基本信息 header
+  let lines = [];
+  lines.push(['客户姓名', escCsv(c.name)].join(','));
+  lines.push(['公司', escCsv(c.company)].join(','));
+  lines.push(['客户类型', escCsv(c.customerType||'-')].join(','));
+  lines.push(['官网', escCsv(c.website||'-')].join(','));
+  lines.push(['电话', escCsv(c.phone||'-')].join(','));
+  lines.push(['邮箱', escCsv(c.email||'-')].join(','));
+  lines.push(['对接阶段', escCsv(c.stage)].join(','));
+  lines.push(['意向品类', escCsv(c.deviceCategory||'-')].join(','));
+  lines.push(['意向型号', escCsv(c.deviceModel||'-')].join(','));
+  lines.push(['意向采购数量', escCsv(c.deviceCount ? c.deviceCount+'台' : '-')].join(','));
+  lines.push(['需求简述', escCsv(c.product||'-')].join(','));
+  lines.push(['备注', escCsv(c.remark||'-')].join(','));
+  lines.push([]);
+  lines.push(['对接记录']);
+  lines.push(['时间','类型','内容'].join(','));
+  recs.forEach(r => {
+    lines.push([new Date(r.createdAt).toLocaleString('zh-CN'), r.type, r.content].map(escCsv).join(','));
+  });
+
+  const today = new Date().toISOString().slice(0,10);
+  downloadCsv(lines.map(l => Array.isArray(l) ? l.join(',') : l).join('\n'), `${c.name}_跟进记录_${today}.csv`);
+  toast('跟进记录已导出', 'success');
+}
+
+init();
+</script>
+</body>
+</html>
